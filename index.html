@@ -202,6 +202,29 @@
     }
     .btn-new-room:hover { background: var(--accent-hover); }
     .btn-new-room:active { transform: scale(0.985); }
+    .btn-join-code {
+      width: 100%; height: 32px; margin-top: 6px; border-radius: 10px;
+      background: var(--bg-elevated); border: 1px solid var(--border-strong);
+      color: var(--text-primary); font-weight: 500; font-size: 12.5px;
+    }
+    .btn-join-code:hover { background: var(--bg-hover); }
+    .q-ind { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 10px; flex-shrink: 0; margin-left: 2px; }
+    .q-ind i { display: block; width: 3px; border-radius: 1px; background: rgba(255,255,255,0.18); }
+    .q-ind i:nth-child(1) { height: 4px; } .q-ind i:nth-child(2) { height: 7px; } .q-ind i:nth-child(3) { height: 10px; }
+    .q-ind[data-q="good"] i { background: var(--emerald); }
+    .q-ind[data-q="medium"] i:nth-child(-n+2) { background: var(--amber); }
+    .q-ind[data-q="bad"] i:nth-child(1) { background: var(--rose); }
+    .lobby-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; }
+    .lobby-preview {
+      position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden;
+      background: var(--bg-surface); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .lobby-preview video, .lobby-preview canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .lobby-controls { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 8px; }
+    .lobby-controls .dock-btn { height: 38px; }
+    .lobby-who { font-size: 12.5px; color: var(--text-secondary); padding: 10px 12px; border-radius: 10px; background: var(--bg-surface); border: 1px solid var(--border); }
+    @media (max-width: 600px) { .lobby-grid { grid-template-columns: 1fr; } }
 
     .sidebar-scroll {
       flex: 1;
@@ -926,6 +949,7 @@
 
       <div class="sidebar-action">
         <button id="newRoomBtn" type="button" class="btn-new-room">+ Nova sala</button>
+        <button id="joinCodeBtn" type="button" class="btn-join-code">Entrar com código</button>
       </div>
 
       <div class="sidebar-scroll">
@@ -1301,6 +1325,60 @@
           <button id="welcomeSubmitBtn" type="submit" class="btn-primary">Entrar no Diecord</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Join by Code Modal -->
+  <div id="joinCodeModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="joinCodeTitle">
+    <div class="modal-card compact">
+      <div class="modal-header">
+        <div><h2 id="joinCodeTitle">Entrar com código</h2><p>Digite o código da sala ou cole o link que recebeu.</p></div>
+        <button id="closeJoinCodeBtn" type="button" class="icon-btn" aria-label="Fechar">✕</button>
+      </div>
+      <form id="joinCodeForm">
+        <div class="modal-body">
+          <div>
+            <label class="field-label" for="joinCodeInput">Código ou link</label>
+            <input id="joinCodeInput" type="text" class="text-input tabular-nums" maxlength="200" placeholder="Ex.: abc-defg-hij" autocomplete="off" autocapitalize="none" spellcheck="false" />
+            <div id="joinCodeError" style="font-size:11.5px;color:#fda4af;min-height:16px;margin-top:5px"></div>
+          </div>
+        </div>
+        <div class="modal-footer" style="justify-content:flex-end">
+          <button id="cancelJoinCodeBtn" type="button" class="btn-secondary">Cancelar</button>
+          <button type="submit" class="btn-primary">Entrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Lobby (pre-join) Modal -->
+  <div id="lobbyModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lobbyTitle">
+    <div class="modal-card medium">
+      <div class="modal-header">
+        <div>
+          <h2 id="lobbyTitle">Pronto para entrar?</h2>
+          <p id="lobbyRoomLine" class="tabular-nums"></p>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="lobby-grid">
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div id="lobbyPreview" class="lobby-preview"></div>
+            <div class="meter-track" title="Nível do microfone"><div id="lobbyMeterFill" class="meter-fill"></div></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div id="lobbyWho" class="lobby-who">Verificando quem está na sala…</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <button id="lobbyMicBtn" type="button" class="btn-secondary" style="text-align:left">🎤 Microfone: desligado</button>
+              <button id="lobbyCamBtn" type="button" class="btn-secondary" style="text-align:left">📷 Câmera: desligada</button>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-muted)">Teste aqui antes de entrar. Fale algo e veja a barra verde se mexer.</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content:flex-end">
+        <button id="lobbyEnterBtn" type="button" class="btn-primary" style="min-width:160px">Entrar na sala</button>
+      </div>
     </div>
   </div>
 
@@ -2370,6 +2448,7 @@
 
       function updateMicMeters(level) {
         $('micMeterFill').style.width = `${level}%`;
+        $('lobbyMeterFill').style.width = `${level}%`;
         $('micLevelValue').textContent = `${level}%`;
         $('micLevelDot').classList.toggle('hidden', state.local.micMuted || state.local.deafened);
       }
@@ -3084,7 +3163,7 @@
 
       function netSend(obj) {
         const ws = state.net.ws;
-        if (ws && ws.readyState === 1 && (obj.type === 'join' || state.net.joinedRoom)) {
+        if (ws && ws.readyState === 1 && (obj.type === 'join' || obj.type === 'ping' || obj.type === 'peek' || state.net.joinedRoom)) {
           try { ws.send(JSON.stringify(obj)); return true; } catch (err) {}
         }
         return false;
@@ -3110,6 +3189,7 @@
         ws.onopen = () => {
           state.net.retry = 0;
           if (state.net.room) sendJoin();
+          else { setNetStatus('online'); if (state.net.peekRoom) netSend({ type: 'peek', room: state.net.peekRoom }); }
         };
         ws.onmessage = (ev) => {
           let m; try { m = JSON.parse(ev.data); } catch (err) { return; }
@@ -3132,7 +3212,7 @@
       }
 
       function scheduleReconnect() {
-        if (!state.net.room) return;
+        if (!state.net.room && !state.net.peekRoom) return;
         clearTimeout(state.net.retryTimer);
         const delay = Math.min(15000, 1000 * Math.pow(2, state.net.retry++));
         state.net.retryTimer = setTimeout(netConnect, delay);
@@ -3429,6 +3509,11 @@
             else if (m.kind === 'sound' && state.fx.sbLogChat) addSystemMessage(`${m.name} tocou ${m.label}`);
             break;
           }
+          case 'peek-result':
+            if (m.room === state.net.peekRoom) renderLobbyWho(Array.isArray(m.names) ? m.names : [], m.full);
+            break;
+          case 'pong':
+            break;
           case 'error':
             showToast(String(m.message || 'Erro no servidor.'), 'error');
             break;
@@ -3465,6 +3550,139 @@
           slot.replaceWith(v);
           v.play().catch(() => {});
         });
+      }
+
+
+      /* ===== Entrar com código ===== */
+      function parseRoomInput(raw) {
+        let txt = String(raw || '').trim();
+        if (!txt) return null;
+        try {
+          if (/^https?:\/\//i.test(txt)) {
+            const u = new URL(txt);
+            txt = u.searchParams.get('room') || '';
+          }
+        } catch (err) { return null; }
+        txt = txt.toLowerCase().replace(/\s+/g, '');
+        return /^[a-z0-9-]{3,32}$/.test(txt) ? txt : null;
+      }
+
+      function joinRoomByCode(code) {
+        let room = state.channels.find((c) => c.code === code) || state.meetRooms.find((r) => r.code === code);
+        if (!room) {
+          room = { id: `meet-${Date.now()}`, name: `Sala ${code}`, code };
+          state.meetRooms.unshift(room);
+        }
+        state.activeRoomId = room.id;
+        state.activeView = 'call';
+        try { window.history.replaceState({}, '', `?room=${encodeURIComponent(code)}`); } catch (err) {}
+        enterRoom(code);
+        renderAll();
+      }
+
+      // Já está em uma chamada? troca direto. Senão, passa pela sala de espera.
+      function enterRoom(code) {
+        if (state.net.room) netJoinRoom(code);
+        else openLobby(code);
+      }
+
+      /* ===== Sala de espera (lobby) ===== */
+      function openLobby(code) {
+        if (!state.profileConfirmed) return;
+        state.lobbyRoom = String(code || '').toLowerCase();
+        const room = getActiveRoom();
+        $('lobbyRoomLine').textContent = room.name.toLowerCase().includes(state.lobbyRoom) ? room.name : `${room.name} · ${state.lobbyRoom}`;
+        $('lobbyModal').classList.remove('hidden');
+        renderLobby();
+        renderLobbyWho(null);
+        state.net.peekRoom = state.lobbyRoom;
+        if (state.net.ws && state.net.ws.readyState === 1) netSend({ type: 'peek', room: state.lobbyRoom });
+        else netConnect();
+        setTimeout(() => { if (!$('lobbyModal').classList.contains('hidden')) $('lobbyEnterBtn').focus(); }, 60);
+      }
+
+      function renderLobbyWho(names, full) {
+        const el = $('lobbyWho');
+        if (names === null) {
+          el.textContent = getServerBase()
+            ? 'Conectando ao servidor… (se ninguém usou nos últimos 15 min, pode levar até 1 minuto)'
+            : 'Sem servidor — você vai entrar em modo local.';
+          return;
+        }
+        if (full) { el.textContent = 'Esta sala está cheia no momento.'; return; }
+        el.textContent = names.length
+          ? `Já estão na sala: ${names.slice(0, 6).join(', ')}${names.length > 6 ? ` e mais ${names.length - 6}` : ''}.`
+          : 'Ninguém na sala ainda. Você será o primeiro!';
+      }
+
+      function renderLobby() {
+        const micOn = !state.local.micMuted && !state.local.deafened;
+        const camOn = state.local.camOn || state.local.camSim;
+        $('lobbyMicBtn').textContent = `🎤 Microfone: ${micOn ? 'ligado' : 'desligado'}`;
+        $('lobbyCamBtn').textContent = `📷 Câmera: ${camOn ? 'ligada' : 'desligada'}`;
+        $('lobbyMicBtn').style.borderColor = micOn ? 'rgba(16,185,129,0.6)' : '';
+        $('lobbyCamBtn').style.borderColor = camOn ? 'rgba(16,185,129,0.6)' : '';
+        const box = $('lobbyPreview');
+        if (state.local.camOn && state.streams.video) {
+          box.innerHTML = `<video id="lobbyCamV" autoplay playsinline muted class="${state.local.mirror ? 'mirror' : ''}"></video>`;
+          $('lobbyCamV').srcObject = state.streams.video; $('lobbyCamV').play().catch(() => {});
+        } else if (state.local.camSim) {
+          box.innerHTML = '<canvas id="miniSimC"></canvas>'; drawSimCam($('miniSimC'));
+        } else {
+          box.innerHTML = `<div class="avatar avatar-lg" style="background:${state.local.avatarColor}">${escapeHTML(state.local.initials)}</div>`;
+        }
+        if (!micOn) $('lobbyMeterFill').style.width = '0%';
+      }
+
+      /* ===== Qualidade da conexão (getStats) ===== */
+      const QUALITY_LABEL = { good: 'Conexão boa', medium: 'Conexão instável', bad: 'Conexão ruim', connecting: 'Conectando…' };
+      function qualityHTML(p) {
+        const q = p.quality || 'connecting';
+        const extra = p.rttMs != null ? ` · ${p.rttMs} ms${p.lossPct ? ` · ${p.lossPct}% perda` : ''}` : '';
+        return `<span class="q-ind" data-q-for="${escapeHTML(p.id)}" data-q="${q}" title="${QUALITY_LABEL[q]}${extra}" aria-label="${QUALITY_LABEL[q]}"><i></i><i></i><i></i></span>`;
+      }
+
+      let badStreak = 0, lastBadToast = 0;
+      async function updateConnectionQuality() {
+        const peers = state.participants.filter((p) => p.pc);
+        for (const p of peers) {
+          const pc = p.pc;
+          let q = 'connecting';
+          if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') q = 'bad';
+          else if (pc.connectionState === 'connected') {
+            try {
+              const stats = await pc.getStats();
+              let rtt = null, lost = 0, recv = 0, pairId = null;
+              stats.forEach((r) => { if (r.type === 'transport' && r.selectedCandidatePairId) pairId = r.selectedCandidatePairId; });
+              stats.forEach((r) => {
+                if (r.type === 'candidate-pair' && (r.id === pairId || (!pairId && r.nominated && r.state === 'succeeded')) && r.currentRoundTripTime != null) rtt = r.currentRoundTripTime;
+                if (r.type === 'inbound-rtp') { lost += r.packetsLost || 0; recv += r.packetsReceived || 0; }
+              });
+              const dLost = Math.max(0, lost - (p._lost || 0));
+              const dRecv = Math.max(0, recv - (p._recv || 0));
+              p._lost = lost; p._recv = recv;
+              const loss = dLost + dRecv > 0 ? (dLost / (dLost + dRecv)) * 100 : 0;
+              p.rttMs = rtt != null ? Math.round(rtt * 1000) : null;
+              p.lossPct = Math.round(loss);
+              const r = rtt != null ? rtt : 0;
+              q = r < 0.25 && loss < 3 ? 'good' : (r < 0.6 && loss < 10 ? 'medium' : 'bad');
+            } catch (err) { q = p.quality || 'connecting'; }
+          }
+          p.quality = q;
+          document.querySelectorAll(`.q-ind[data-q-for="${CSS.escape(p.id)}"]`).forEach((el) => {
+            el.dataset.q = q;
+            const extra = p.rttMs != null ? ` · ${p.rttMs} ms${p.lossPct ? ` · ${p.lossPct}% perda` : ''}` : '';
+            el.title = `${QUALITY_LABEL[q]}${extra}`;
+          });
+        }
+        // Se a conexão com TODOS estiver ruim, o problema provavelmente é a sua internet
+        const connected = peers.filter((p) => p.quality && p.quality !== 'connecting');
+        if (connected.length && connected.every((p) => p.quality === 'bad')) badStreak += 1; else badStreak = 0;
+        if (peers.length && state.rightPanelOpen && state.rightTab === 'tech') renderTech();
+        if (badStreak >= 3 && Date.now() - lastBadToast > 60000) {
+          lastBadToast = Date.now();
+          showToast('Sua conexão parece instável. Tente se aproximar do Wi-Fi ou desligar a câmera.', 'warning', [], 6000);
+        }
       }
 
       /* Rendering */
@@ -3568,6 +3786,7 @@
             <div class="tile-footer">
               ${micOn ? ICONS.micSmOn : ICONS.micSmOff}
               <span class="truncate">${escapeHTML(p.displayName)}${isLocal ? ' (Você)' : ''}</span>
+              ${isLocal ? '' : qualityHTML(p)}
             </div>
           </div>`;
       }
@@ -3706,6 +3925,7 @@
                 <div style="display:flex;align-items:center;gap:8px;min-width:0">
                   <div class="avatar avatar-sm" style="background:${p.avatarColor}">${escapeHTML(p.initials)}</div>
                   <strong class="truncate" style="font-size:12.5px">${escapeHTML(p.displayName)}</strong>
+                  ${qualityHTML(p)}
                 </div>
                 <button type="button" class="vol-pill tabular-nums ${pillCls}" data-toggle-inline="${p.id}">
                   ${pref.muted ? 'Mudo p/ você' : `${pref.volume}%`}
@@ -3773,7 +3993,8 @@
               id: p.id, name: p.displayName,
               connection: p.pc ? p.pc.connectionState : 'aguardando',
               ice: p.pc ? p.pc.iceConnectionState : null,
-              micOn: p.micOn, camOn: p.camOn, screenOn: p.screenOn
+              micOn: p.micOn, camOn: p.camOn, screenOn: p.screenOn,
+              quality: p.quality || null, rttMs: p.rttMs ?? null, lossPct: p.lossPct ?? null
             }))
           },
           soundboard: {
@@ -3864,6 +4085,8 @@
       }
 
       function handleCloseTopmostOverlay() {
+        if (!$('lobbyModal').classList.contains('hidden')) return;
+        if (!$('joinCodeModal').classList.contains('hidden')) { $('joinCodeModal').classList.add('hidden'); return; }
         if (!$('previewModal').classList.contains('hidden')) { $('previewVideo').pause(); $('previewModal').classList.add('hidden'); return; }
         if (!$('soundModal').classList.contains('hidden')) { cleanupSoundMicRecorder(); $('soundModal').classList.add('hidden'); return; }
         if (!$('screenModal').classList.contains('hidden')) { $('screenModal').classList.add('hidden'); return; }
@@ -3911,7 +4134,7 @@
       }
 
       function anyModalOpen() {
-        return ['welcomeModal', 'newRoomModal', 'screenModal', 'soundModal', 'previewModal'].some((id) => !$(id).classList.contains('hidden'));
+        return ['welcomeModal', 'newRoomModal', 'screenModal', 'soundModal', 'previewModal', 'joinCodeModal', 'lobbyModal'].some((id) => !$(id).classList.contains('hidden'));
       }
 
       function bindEvents() {
@@ -3940,7 +4163,7 @@
           const room = { id: `meet-${Date.now()}`, name, code };
           state.meetRooms.unshift(room); state.activeRoomId = room.id; state.activeView = 'call';
           $('newRoomModal').classList.add('hidden');
-          netJoinRoom(code);
+          enterRoom(code);
           try { window.history.replaceState({}, '', `?room=${encodeURIComponent(code)}`); } catch (err) {}
           safeCopyText(`${window.location.origin}${window.location.pathname}?room=${code}`);
           addSystemMessage(`Sala criada: ${name} (${code}).`);
@@ -3955,7 +4178,7 @@
             if (window.innerWidth <= 900) closeMobileSidebar();
             const code = getActiveRoom().code;
             try { window.history.replaceState({}, '', `?room=${encodeURIComponent(code)}`); } catch (err) {}
-            netJoinRoom(code);
+            enterRoom(code);
             renderAll();
           });
         });
@@ -3966,6 +4189,35 @@
         });
 
         $('editProfileBtn').addEventListener('click', () => openWelcomeModal(true));
+
+        /* Entrar com código */
+        const openJoinCode = () => {
+          $('joinCodeInput').value = ''; $('joinCodeError').textContent = '';
+          $('joinCodeModal').classList.remove('hidden');
+          if (window.innerWidth <= 900) closeMobileSidebar();
+          setTimeout(() => $('joinCodeInput').focus(), 40);
+        };
+        $('joinCodeBtn').addEventListener('click', openJoinCode);
+        $('closeJoinCodeBtn').addEventListener('click', () => $('joinCodeModal').classList.add('hidden'));
+        $('cancelJoinCodeBtn').addEventListener('click', () => $('joinCodeModal').classList.add('hidden'));
+        $('joinCodeForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const code = parseRoomInput($('joinCodeInput').value);
+          if (!code) { $('joinCodeError').textContent = 'Código inválido. Use letras, números e hífen (ex.: abc-defg-hij).'; return; }
+          $('joinCodeModal').classList.add('hidden');
+          joinRoomByCode(code);
+        });
+
+        /* Lobby */
+        $('lobbyMicBtn').addEventListener('click', async () => { await toggleMic(); renderLobby(); });
+        $('lobbyCamBtn').addEventListener('click', async () => { await toggleCamera(); renderLobby(); });
+        $('lobbyEnterBtn').addEventListener('click', () => {
+          const code = state.lobbyRoom;
+          $('lobbyModal').classList.add('hidden');
+          state.net.peekRoom = null;
+          ensureAudioCtx();
+          if (code) netJoinRoom(code);
+        });
         $('welcomeCancelBtn').addEventListener('click', () => $('welcomeModal').classList.add('hidden'));
         $('welcomeNameInput').addEventListener('input', () => {
           const v = $('welcomeNameInput').value.trim();
@@ -3988,7 +4240,7 @@
           $('welcomeModal').classList.add('hidden');
           ensureAudioCtx();
           if (state.editingProfile) netSend({ type: 'profile', name, color: state.selectedColor });
-          else netJoinRoom(getActiveRoom().code);
+          else openLobby(getActiveRoom().code);
           renderAll();
         });
 
@@ -4039,7 +4291,7 @@
           netLeaveRoom();
           state.activeView = 'ended'; closePopovers(); renderAll();
         });
-        $('rejoinBtn').addEventListener('click', () => { state.activeView = 'call'; netJoinRoom(getActiveRoom().code); renderAll(); });
+        $('rejoinBtn').addEventListener('click', () => { state.activeView = 'call'; renderAll(); openLobby(getActiveRoom().code); });
 
         /* Audio Popover */
         $('volumeSlider').addEventListener('input', (e) => { state.local.audioVolume = Number(e.target.value); $('volumeValue').textContent = `${state.local.audioVolume}%`; syncAllAudioGains(); renderTech(); });
@@ -4568,7 +4820,12 @@
 
         renderAll();
         if (!state.profileConfirmed) openWelcomeModal(false);
-        else netJoinRoom(getActiveRoom().code);
+        else openLobby(getActiveRoom().code);
+
+        // Mantém o servidor acordado e a conexão viva (Render desliga após 15 min sem tráfego)
+        setInterval(() => netSend({ type: 'ping' }), 4 * 60 * 1000);
+        // Qualidade das conexões
+        setInterval(updateConnectionQuality, 2000);
       }
 
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);

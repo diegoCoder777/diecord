@@ -20,8 +20,30 @@ const MAX_PER_ROOM = Number(process.env.MAX_PER_ROOM) || 8;   // malha WebRTC: a
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
 
 /* ---------- ICE (STUN/TURN) ---------- */
+// TURN gratuito da Metered/Open Relay: defina METERED_TURN_URL com o link de credenciais
+// (ex.: https://SEUAPP.metered.live/api/v1/turn/credentials?apiKey=SUA_CHAVE)
+let meteredIce = [];
+async function refreshMeteredIce() {
+  const url = process.env.METERED_TURN_URL;
+  if (!url) return;
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const list = await r.json();
+    if (Array.isArray(list) && list.length) {
+      meteredIce = list.filter((x) => x && x.urls);
+      console.log(`TURN Metered carregado (${meteredIce.length} entradas)`);
+    }
+  } catch (err) {
+    console.warn('Falha ao buscar TURN da Metered:', err.message);
+  }
+}
+refreshMeteredIce();
+setInterval(refreshMeteredIce, 6 * 60 * 60 * 1000).unref();
+
 function getIceServers() {
   const list = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+  list.push(...meteredIce);
   if (process.env.TURN_URLS) {
     list.push({
       urls: process.env.TURN_URLS.split(',').map((s) => s.trim()).filter(Boolean),
@@ -58,7 +80,7 @@ const server = http.createServer((req, res) => {
 
   if (url.pathname === '/health') {
     res.writeHead(200, { ...base, 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ ok: true, rooms: rooms.size, clients: wss.clients.size }));
+    return res.end(JSON.stringify({ ok: true, rooms: rooms.size, clients: wss.clients.size, turn: meteredIce.length > 0 || Boolean(process.env.TURN_URLS) }));
   }
   if (url.pathname === '/config') {
     res.writeHead(200, { ...base, ...corsHeaders(req), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -175,6 +197,17 @@ wss.on('connection', (ws, req) => {
       case 'leave':
         leaveRoom(c);
         break;
+      case 'ping':
+        send(ws, { type: 'pong', t: now });
+        break;
+      case 'peek': {
+        const code = String(m.room || '').toLowerCase();
+        if (!ROOM_RE.test(code)) return;
+        const room = rooms.get(code);
+        const names = room ? [...room.values()].filter((x) => x.id !== c.id).map((x) => x.name) : [];
+        send(ws, { type: 'peek-result', room: code, names, full: names.length >= MAX_PER_ROOM });
+        break;
+      }
       case 'signal': {
         if (!c.room) return;
         const target = rooms.get(c.room)?.get(String(m.to || ''));

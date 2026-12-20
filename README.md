@@ -26,6 +26,10 @@ O Diecord agora conecta pessoas de verdade. Quem abre o mesmo link de sala se v�
 | Detecção de quem está falando | ✅ |
 | Gravação local da sala (vídeos + áudio de todos) | ✅ |
 | Reconexão automática se o servidor cair | ✅ |
+| Sala de espera com prévia de câmera e microfone | ✅ |
+| Entrar com código (ou colando o link) | ✅ |
+| Indicador de qualidade da conexão por pessoa | ✅ |
+| Mantém a conexão viva durante a chamada | ✅ |
 | Instalar como app (PWA) | ✅ |
 
 ---
@@ -55,15 +59,17 @@ O GitHub Pages **não roda servidor**, então o Diecord vai para o **Render**, q
 
 ## 3) Chamadas pelo 4G / redes de empresa (TURN), recomendado
 
-Na maioria das redes Wi-Fi a conexão direta funciona. Já operadoras de celular e redes corporativas às vezes bloqueiam a conexão direta. Nesse caso é preciso um servidor **TURN** para retransmitir o áudio e o vídeo.
+Na maioria das redes Wi-Fi a conexão direta funciona. Já operadoras de celular e redes corporativas às vezes bloqueiam a conexão direta. Nesse caso é preciso um servidor **TURN** para retransmitir o áudio e o vídeo. A Metered (Open Relay) oferece 20 GB por mês grátis:
 
-1. Crie uma conta gratuita em um provedor de TURN, por exemplo https://www.metered.ca/stun-turn.
-2. Copie as credenciais (URLs, usuário e senha).
-3. No Render, abra o serviço → **Environment** e adicione:
-   - `TURN_URLS` = `turn:seu-servidor:80,turn:seu-servidor:443?transport=tcp` (separe com vírgula)
-   - `TURN_USERNAME` = seu usuário
-   - `TURN_CREDENTIAL` = sua senha
-4. Salve. O Render reinicia sozinho, e o app passa a usar o TURN quando a conexão direta falhar.
+1. Crie uma conta gratuita em https://dashboard.metered.ca/signup (não pede cartão).
+2. No painel, abra **TURN Server** e copie o link de credenciais. Ele tem este formato:
+   `https://SEUAPP.metered.live/api/v1/turn/credentials?apiKey=SUA_CHAVE`
+3. No Render, abra o serviço `diecord` → **Environment** → **Add Environment Variable**:
+   - Nome: `METERED_TURN_URL`
+   - Valor: o link que você copiou
+4. Salve. O Render reinicia sozinho. Para conferir, abra `https://diecord.onrender.com/health`: deve aparecer `"turn": true`.
+
+(Também dá para usar outro provedor de TURN com `TURN_URLS`, `TURN_USERNAME` e `TURN_CREDENTIAL`.)
 
 ## Configurações opcionais (variáveis de ambiente)
 
@@ -71,7 +77,8 @@ Na maioria das redes Wi-Fi a conexão direta funciona. Já operadoras de celular
 |---|---|---|
 | `PORT` | Porta do servidor | `3000` |
 | `MAX_PER_ROOM` | Máximo de pessoas por sala | `8` |
-| `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` | Servidor TURN | — |
+| `METERED_TURN_URL` | Link de credenciais TURN da Metered/Open Relay (recomendado) | — |
+| `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` | Outro servidor TURN qualquer | — |
 | `ALLOWED_ORIGINS` | Só se o app ficar em outro domínio (ex.: GitHub Pages). Separe por vírgula | — |
 
 ### Deixar o app no GitHub Pages e o servidor no Render (opcional)
