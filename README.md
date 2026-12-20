@@ -1,0 +1,96 @@
+# Diecord 2.0: chamadas reais de voz e vídeo
+
+O Diecord agora conecta pessoas de verdade. Quem abre o mesmo link de sala se vê, se ouve e conversa no chat.
+
+## Como funciona
+
+```
+ Navegador A  ⇄  servidor (só "apresenta" as pessoas)  ⇄  Navegador B
+      ╰──────────── áudio e vídeo vão DIRETO (WebRTC) ────────────╯
+```
+
+- O **`server.js`** é um servidor pequeno em Node.js. Ele entrega o app, cria as salas e repassa os sinais de conexão, o chat, as reações e o estado de cada pessoa (mic, câmera, mão levantada etc.).
+- O **áudio e o vídeo não passam pelo servidor**. Eles vão direto de um navegador para o outro, com criptografia (WebRTC). Por isso o servidor gratuito aguenta.
+- Cada sala comporta até **8 pessoas** (cada pessoa se conecta com todas as outras).
+
+## O que funciona entre as pessoas
+
+| Recurso | Situação |
+|---|---|
+| Voz (com cancelamento de eco e supressão de ruído) | ✅ |
+| Câmera (troca de câmera e resolução ao vivo) | ✅ |
+| Compartilhar tela, com som da guia/sistema | ✅ |
+| Soundboard: as outras pessoas **ouvem** os sons | ✅ |
+| Chat, reações flutuantes e levantar a mão | ✅ |
+| Mixer por pessoa (volume, mudo p/ você, solo, boost até 200%) | ✅ |
+| Detecção de quem está falando | ✅ |
+| Gravação local da sala (vídeos + áudio de todos) | ✅ |
+| Reconexão automática se o servidor cair | ✅ |
+| Instalar como app (PWA) | ✅ |
+
+---
+
+## 1) Testar no seu computador (5 minutos)
+
+1. Instale o **Node.js 18 ou mais novo**: https://nodejs.org (versão LTS).
+2. Descompacte o `diecord.zip`, abra o terminal na pasta `diecord` e rode:
+   ```bash
+   npm install
+   npm start
+   ```
+3. Abra **http://localhost:3000** em duas abas (ou em dois navegadores). Use nomes diferentes. Pronto, vocês estão na mesma sala.
+
+> Câmera e microfone só funcionam em `localhost` ou em `https://`. Para testar com o celular, faça o deploy (passo 2).
+
+## 2) Colocar na internet de graça (Render)
+
+O GitHub Pages **não roda servidor**, então o Diecord vai para o **Render**, que tem plano gratuito e já entrega `https://`.
+
+1. Crie um repositório novo no GitHub (ex.: `Ler0X1/diecord`) e envie **todo o conteúdo da pasta**. Pode enviar pela página do GitHub, arrastando os arquivos. Não envie a pasta `node_modules`.
+2. Entre em https://render.com, faça login com o GitHub e clique em **New → Blueprint**.
+3. Escolha o repositório `diecord`. O Render lê o arquivo `render.yaml` e configura tudo sozinho. Clique em **Apply**.
+4. Em uns 2 minutos sai um endereço como `https://diecord-xxxx.onrender.com`. Mande esse link (com `?room=código`) para quem você quiser chamar.
+
+**Atenção ao plano gratuito:** depois de 15 minutos sem uso, o Render "dorme". O primeiro acesso seguinte demora uns 30–60 segundos para acordar. Depois disso fica normal.
+
+## 3) Chamadas pelo 4G / redes de empresa (TURN), recomendado
+
+Na maioria das redes Wi-Fi a conexão direta funciona. Já operadoras de celular e redes corporativas às vezes bloqueiam a conexão direta. Nesse caso é preciso um servidor **TURN** para retransmitir o áudio e o vídeo.
+
+1. Crie uma conta gratuita em um provedor de TURN, por exemplo https://www.metered.ca/stun-turn.
+2. Copie as credenciais (URLs, usuário e senha).
+3. No Render, abra o serviço → **Environment** e adicione:
+   - `TURN_URLS` = `turn:seu-servidor:80,turn:seu-servidor:443?transport=tcp` (separe com vírgula)
+   - `TURN_USERNAME` = seu usuário
+   - `TURN_CREDENTIAL` = sua senha
+4. Salve. O Render reinicia sozinho, e o app passa a usar o TURN quando a conexão direta falhar.
+
+## Configurações opcionais (variáveis de ambiente)
+
+| Variável | Para quê | Padrão |
+|---|---|---|
+| `PORT` | Porta do servidor | `3000` |
+| `MAX_PER_ROOM` | Máximo de pessoas por sala | `8` |
+| `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` | Servidor TURN | — |
+| `ALLOWED_ORIGINS` | Só se o app ficar em outro domínio (ex.: GitHub Pages). Separe por vírgula | — |
+
+### Deixar o app no GitHub Pages e o servidor no Render (opcional)
+1. No `index.html`, procure `const DIECORD_SERVER = '';` e coloque o endereço do Render, por exemplo `'https://diecord-xxxx.onrender.com'`.
+2. No Render, defina `ALLOWED_ORIGINS=https://ler0x1.github.io`.
+3. Publique o `index.html`, `manifest.webmanifest`, `sw.js` e os ícones no GitHub Pages.
+
+## Estrutura
+
+```
+diecord/
+├─ server.js          ← servidor de sinalização (salas, chat, sinais WebRTC)
+├─ package.json       ← dependência única: ws
+├─ render.yaml        ← deploy automático no Render
+├─ index.html        ← o app inteiro
+└─ manifest.webmanifest, sw.js, icon-192.png, icon-512.png  ← instalação (PWA)
+```
+
+## Limites conhecidos
+- A conexão em malha funciona bem até umas 6–8 pessoas. Para salas maiores seria preciso um servidor de mídia (SFU, ex.: LiveKit ou mediasoup).
+- O histórico do chat não é salvo: quem entra depois só vê as mensagens novas.
+- Sem login: qualquer pessoa com o código da sala pode entrar. Use códigos difíceis de adivinhar, como os gerados em "Nova sala".
