@@ -27,7 +27,10 @@ let meteredIce = [];
 function meteredUrl() {
   if (process.env.METERED_TURN_URL) return process.env.METERED_TURN_URL;
   const app = (process.env.METERED_APP || '').trim().replace(/\.metered\.live$/, '');
-  const key = (process.env.METERED_API_KEY || '').trim();
+  let key = (process.env.METERED_API_KEY || '').replace(/\s+/g, '').replace(/^["']|["']$/g, '');
+  const m = key.match(/apiKey=([^&"'<>]+)/i); // aceita o link completo colado por engano
+  if (m) key = decodeURIComponent(m[1]);
+  if (key) console.log(`METERED_API_KEY: ${key.length} caracteres, app ${app}`);
   if (!app || !key || !/^[a-z0-9_-]+$/i.test(app)) return '';
   return `https://${app}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(key)}`;
 }
