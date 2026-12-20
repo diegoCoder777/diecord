@@ -67,6 +67,7 @@ Na maioria das redes Wi-Fi a conexão direta funciona. Já operadoras de celular
 3. No Render, abra o serviço `diecord` → **Environment** → **Add Environment Variable**:
    - Nome: `METERED_TURN_URL`
    - Valor: o link que você copiou
+   (ou, se preferir separado: `METERED_APP` = nome do app, ex. `diecord`, e `METERED_API_KEY` = a chave)
 4. Salve. O Render reinicia sozinho. Para conferir, abra `https://diecord.onrender.com/health`: deve aparecer `"turn": true`.
 
 (Também dá para usar outro provedor de TURN com `TURN_URLS`, `TURN_USERNAME` e `TURN_CREDENTIAL`.)
@@ -78,6 +79,7 @@ Na maioria das redes Wi-Fi a conexão direta funciona. Já operadoras de celular
 | `PORT` | Porta do servidor | `3000` |
 | `MAX_PER_ROOM` | Máximo de pessoas por sala | `8` |
 | `METERED_TURN_URL` | Link de credenciais TURN da Metered/Open Relay (recomendado) | — |
+| `METERED_APP`, `METERED_API_KEY` | Alternativa ao link: nome do app Metered e a chave da API | — |
 | `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` | Outro servidor TURN qualquer | — |
 | `ALLOWED_ORIGINS` | Só se o app ficar em outro domínio (ex.: GitHub Pages). Separe por vírgula | — |
 

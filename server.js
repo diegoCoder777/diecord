@@ -22,9 +22,17 @@ const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map((s) =
 /* ---------- ICE (STUN/TURN) ---------- */
 // TURN gratuito da Metered/Open Relay: defina METERED_TURN_URL com o link de credenciais
 // (ex.: https://SEUAPP.metered.live/api/v1/turn/credentials?apiKey=SUA_CHAVE)
+// ou, separado: METERED_APP=SEUAPP e METERED_API_KEY=SUA_CHAVE
 let meteredIce = [];
+function meteredUrl() {
+  if (process.env.METERED_TURN_URL) return process.env.METERED_TURN_URL;
+  const app = (process.env.METERED_APP || '').trim().replace(/\.metered\.live$/, '');
+  const key = (process.env.METERED_API_KEY || '').trim();
+  if (!app || !key || !/^[a-z0-9_-]+$/i.test(app)) return '';
+  return `https://${app}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(key)}`;
+}
 async function refreshMeteredIce() {
-  const url = process.env.METERED_TURN_URL;
+  const url = meteredUrl();
   if (!url) return;
   try {
     const r = await fetch(url);
