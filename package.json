@@ -1,6 +1,6 @@
 {
   "name": "diecord",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "Diecord — chamadas de voz e vídeo (WebRTC) com salas, chat, soundboard e gravação",
   "main": "server.js",
   "scripts": {

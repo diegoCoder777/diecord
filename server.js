@@ -29,7 +29,7 @@ function meteredUrl() {
   const app = (process.env.METERED_APP || '').trim().replace(/\.metered\.live$/, '');
   let key = (process.env.METERED_API_KEY || '').replace(/\s+/g, '').replace(/^["']|["']$/g, '');
   const m = key.match(/apiKey=([^&"'<>]+)/i); // aceita o link completo colado por engano
-  if (m) key = decodeURIComponent(m[1]);
+  if (m) { try { key = decodeURIComponent(m[1]); } catch { key = m[1]; } }
   if (key) console.log(`METERED_API_KEY: ${key.length} caracteres, app ${app}`);
   if (!app || !key || !/^[a-z0-9_-]+$/i.test(app)) return '';
   return `https://${app}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(key)}`;
@@ -47,6 +47,7 @@ async function refreshMeteredIce() {
     }
   } catch (err) {
     console.warn('Falha ao buscar TURN da Metered:', err.message);
+    if (!meteredIce.length) setTimeout(refreshMeteredIce, 5 * 60 * 1000).unref();   // tenta de novo sem esperar 6 h
   }
 }
 refreshMeteredIce();
@@ -82,7 +83,9 @@ function corsHeaders(req) {
 }
 
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://x');
+  let url;
+  // Endereço malformado (ex.: "//") não pode derrubar o servidor
+  try { url = new URL(req.url, 'http://x'); } catch { res.writeHead(400); return res.end(); }
   const base = {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
@@ -172,7 +175,7 @@ wss.on('connection', (ws, req) => {
 
   const c = {
     id: crypto.randomBytes(6).toString('hex'),
-    ws, room: null, name: 'Convidado', color: '#6366f1', state: cleanState(),
+    ws, room: null, name: 'Convidado', color: '#ffc145', state: cleanState(),
     alive: true, msgWindow: Date.now(), msgCount: 0, chatWindow: Date.now(), chatCount: 0
   };
   ws.on('pong', () => { c.alive = true; });
@@ -196,7 +199,7 @@ wss.on('connection', (ws, req) => {
         if (room && room.size >= MAX_PER_ROOM) return send(ws, { type: 'error', code: 'room-full', message: `Sala cheia (máx. ${MAX_PER_ROOM}).` });
         if (!room) { room = new Map(); rooms.set(code, room); }
         c.name = cleanName(m.name);
-        c.color = COLOR_RE.test(m.color || '') ? m.color : '#6366f1';
+        c.color = COLOR_RE.test(m.color || '') ? m.color : '#ffc145';
         c.state = cleanState(m.state);
         c.room = code;
         const peers = [...room.values()].map(publicInfo);

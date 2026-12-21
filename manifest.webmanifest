@@ -1,11 +1,11 @@
 {
-  "name": "Diecord — Comunicação Minimalista",
+  "name": "Diecord",
   "short_name": "Diecord",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0c0d10",
-  "theme_color": "#0c0d10",
+  "background_color": "#0e2727",
+  "theme_color": "#133231",
   "lang": "pt-BR",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
