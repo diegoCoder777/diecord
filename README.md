@@ -1,4 +1,4 @@
-# Diecord 2.0: chamadas reais de voz e vídeo
+# Diecord 9.0: servidores, voz e vídeo
 
 O Diecord agora conecta pessoas de verdade. Quem abre o mesmo link de sala se vê, se ouve e conversa no chat.
 
@@ -31,6 +31,15 @@ O Diecord agora conecta pessoas de verdade. Quem abre o mesmo link de sala se v�
 | Indicador de qualidade da conexão por pessoa | ✅ |
 | Mantém a conexão viva durante a chamada | ✅ |
 | Instalar como app (PWA) | ✅ |
+| Entrada só com o nome e a senha de um servidor | ✅ |
+| Servidores criados e ajustados só pelo administrador | ✅ |
+| Salas de áudio com nome, símbolo e limite, criadas pelo administrador | ✅ |
+| Patch do administrador (texto, símbolo, cor e estilo) ao lado do nome | ✅ |
+| Canais de texto com histórico (permanente com banco de dados; veja abaixo) | ✅ |
+| Anexos de até 5 MB, mensagens fixadas, lista de quem está online | ✅ |
+| Avisos de mensagem nova (som e aviso do aparelho) | ✅ |
+| Assistir juntos: YouTube e TikTok sincronizados, com fila | ✅ |
+| Modo Gaming | ✅ |
 
 ---
 
@@ -103,3 +112,17 @@ diecord/
 - A conexão em malha funciona bem até umas 6–8 pessoas. Para salas maiores seria preciso um servidor de mídia (SFU, ex.: LiveKit ou mediasoup).
 - O histórico do chat não é salvo: quem entra depois só vê as mensagens novas.
 - Sem login: qualquer pessoa com o código da sala pode entrar. Use códigos difíceis de adivinhar, como os gerados em "Nova sala".
+
+## Administrador e banco de dados
+
+No Render, em **Environment**, crie as variáveis:
+
+- `SENHA_ADMIN`: a senha do administrador, com 8 caracteres ou mais. Na tela inicial, toque em "Sou o administrador" para usá-la. Só com ela dá para criar servidores. Sem essa variável, uma senha nova é sorteada a cada início e aparece nos **Logs**.
+- `DATABASE_URL`: o endereço (connection string) de um banco PostgreSQL. O plano gratuito do Neon (https://neon.com) serve. As tabelas são criadas sozinhas. **Sem essa variável, os servidores e as mensagens somem quando o servidor reinicia, e ninguém consegue entrar até você criar os servidores de novo.**
+
+Como o acesso funciona:
+
+- Cada pessoa informa nome, foto (opcional), servidor e senha. Ela só enxerga o servidor em que entrou.
+- Trocar a senha de um servidor tira todos na hora. Todos entram de novo com a senha nova.
+- Quem é removido ainda sabe a senha. Para impedir a volta, troque a senha também.
+- As senhas dos servidores ficam guardadas embaralhadas (scrypt). Depois de várias tentativas erradas, a entrada fica bloqueada por 10 minutos.

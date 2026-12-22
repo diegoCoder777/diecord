@@ -9,3 +9,9 @@ services:
     envVars:
       - key: MAX_PER_ROOM
         value: "8"
+      # Endereço do banco PostgreSQL (ex.: Neon). Sem ele, o histórico some quando o servidor reinicia
+      - key: DATABASE_URL
+        sync: false
+      # Senha do administrador (8 caracteres ou mais): só com ela dá para criar servidores
+      - key: SENHA_ADMIN
+        sync: false

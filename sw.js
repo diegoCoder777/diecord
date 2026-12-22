@@ -1,5 +1,5 @@
 // Service worker do Diecord: rede primeiro; sem internet, abre a última versão salva
-const CACHE = 'diecord-v3';
+const CACHE = 'diecord-v9';
 const ASSETS = ['./index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
@@ -19,4 +19,9 @@ self.addEventListener('fetch', (e) => {
       return res;
     }).catch(() => caches.match(key))
   );
+});
+// Tocar no aviso traz o Diecord para a frente
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((l) => (l[0] ? l[0].focus() : self.clients.openWindow('./'))));
 });
