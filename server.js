@@ -1,6 +1,6 @@
 /*
  * Diecord — servidor de sinalização
- * - Serve os arquivos do app (index.html, manifest, sw.js, ícones)
+ * - Serve os arquivos do app (index.html, app.js, fonte, manifest, sw.js, ícones), já comprimidos na memória
  * - WebSocket em /ws: salas, troca de sinais WebRTC (offer/answer/ICE), chat, estado e eventos
  * - Acesso: ninguém usa nada sem o nome e a senha de um servidor; só o administrador cria servidores
  * - Servidores: canais de texto e de voz, anexos, fixadas e quem está online
@@ -12,6 +12,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const db = require('./db');
@@ -19,7 +20,7 @@ const db = require('./db');
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = __dirname;
 // Só estes arquivos são servidos ao navegador
-const PUBLIC_FILES = new Set(['index.html', 'manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png']);
+const PUBLIC_FILES = new Set(['index.html', 'app.js', 'inter.woff2', 'manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png']);
 const MAX_PER_ROOM = Number(process.env.MAX_PER_ROOM) || 8;   // malha WebRTC: até ~8 pessoas
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
 
@@ -75,8 +76,28 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
-  '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon'
+  '.png': 'image/png', '.woff2': 'font/woff2'
 };
+
+// Cada arquivo é lido uma vez, comprimido uma vez e fica na memória; só volta ao disco se mudar.
+// A página aponta para app.js?v=<versão>: o navegador guarda para sempre e só baixa de novo quando o conteúdo muda.
+const assets = new Map(), VERSIONED = ['app.js', 'inter.woff2'];
+const stamp = (buf) => crypto.createHash('sha256').update(buf).digest('hex').slice(0, 12);
+async function asset(rel) {
+  const file = path.join(PUBLIC_DIR, rel), parts = rel === 'index.html' ? await Promise.all(VERSIONED.map(asset)) : [];
+  const key = [(await fs.promises.stat(file)).mtimeMs, ...parts.map((x) => x.hash)].join();
+  const old = assets.get(rel);
+  if (old && old.key === key) return old;
+  let buf = await fs.promises.readFile(file);
+  if (parts.length) buf = Buffer.from(parts.reduce((t, x, i) => t.split(`"${VERSIONED[i]}"`).join(`"${VERSIONED[i]}?v=${x.hash}"`).split(`url(${VERSIONED[i]})`).join(`url(${VERSIONED[i]}?v=${x.hash})`), buf.toString('utf8')));
+  const a = { key, buf, hash: stamp(buf), type: MIME[path.extname(rel)] || 'application/octet-stream', br: null, gzip: null };
+  assets.set(rel, a);
+  if (/^text|json/.test(a.type)) {   // fora do caminho das conexões: até ficar pronto, vai sem compressão
+    zlib.brotliCompress(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } }, (e, z) => { if (!e) a.br = z; });
+    zlib.gzip(buf, { level: 8 }, (e, z) => { if (!e) a.gzip = z; });
+  }
+  return a;
+}
 
 function corsHeaders(req) {
   const origin = req.headers.origin;
@@ -128,19 +149,18 @@ const server = http.createServer(async (req, res) => {
   let rel = url.pathname.replace(/^\/+/, '');
   if (rel === '') rel = 'index.html';
   if (!PUBLIC_FILES.has(rel)) { res.writeHead(404, { ...base, 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Não encontrado'); }
-  const file = path.join(PUBLIC_DIR, rel);
-
-  fs.stat(file, (err, st) => {
-    if (err || !st.isFile()) { res.writeHead(404, { ...base, 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Não encontrado'); }
-    const ext = path.extname(file).toLowerCase();
-    res.writeHead(200, {
-      ...base,
-      'Content-Type': MIME[ext] || 'application/octet-stream',
-      'Cache-Control': ext === '.html' || file.endsWith('sw.js') ? 'no-cache' : 'public, max-age=3600'
-    });
-    if (req.method === 'HEAD') return res.end();
-    fs.createReadStream(file).pipe(res);
-  });
+  let f;
+  try { f = await asset(rel); } catch { res.writeHead(404, { ...base, 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Não encontrado'); }
+  const accept = String(req.headers['accept-encoding'] || ''), enc = f.br && /\bbr\b/.test(accept) ? 'br' : f.gzip && /\bgzip\b/.test(accept) ? 'gzip' : '';
+  const tag = `"${f.hash}"`, head = {
+    ...base, ETag: tag, Vary: 'Accept-Encoding',
+    'Cache-Control': url.searchParams.get('v') === f.hash ? 'public, max-age=31536000, immutable' : rel.endsWith('.png') ? 'public, max-age=86400' : 'no-cache'
+  };
+  // O proxy da hospedagem pode devolver a etiqueta com W/ na frente
+  if (String(req.headers['if-none-match'] || '').replace(/W\//g, '').split(/\s*,\s*/).includes(tag)) { res.writeHead(304, head); return res.end(); }
+  const body = enc ? f[enc] : f.buf;
+  res.writeHead(200, { ...head, 'Content-Type': f.type, 'Content-Length': body.length, ...(enc ? { 'Content-Encoding': enc } : {}) });
+  return res.end(req.method === 'HEAD' ? undefined : body);
 });
 
 /* ---------- Salas ---------- */
@@ -841,6 +861,7 @@ server.on('error', (err) => {
 server.on('listening', () => {
   const url = `http://localhost:${port}`;
   console.log(`Diecord rodando em ${url}`);
+  asset('index.html').catch(() => {});   // já deixa tudo comprimido para o primeiro visitante
   // No Windows, ao ligar pela janela preta, já abre o navegador no endereço certo
   if (process.platform === 'win32' && process.stdout.isTTY && !process.env.PORT) require('child_process').spawn('cmd', ['/c', 'start', '', url], { stdio: 'ignore' }).on('error', () => {});
 });

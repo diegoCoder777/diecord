@@ -1,4 +1,4 @@
-# Diecord 9.0: servidores, voz e vídeo
+# Diecord 10: servidores, voz e vídeo
 
 O Diecord agora conecta pessoas de verdade. Quem abre o mesmo link de sala se vê, se ouve e conversa no chat.
 
@@ -12,6 +12,12 @@ O Diecord agora conecta pessoas de verdade. Quem abre o mesmo link de sala se v�
 - O **`server.js`** é um servidor pequeno em Node.js. Ele entrega o app, cria as salas e repassa os sinais de conexão, o chat, as reações e o estado de cada pessoa (mic, câmera, mão levantada etc.).
 - O **áudio e o vídeo não passam pelo servidor**. Eles vão direto de um navegador para o outro, com criptografia (WebRTC). Por isso o servidor gratuito aguenta.
 - Cada sala comporta até **8 pessoas** (cada pessoa se conecta com todas as outras).
+
+## O que deixa o app leve
+
+- **Abre na hora.** A página fica guardada no aparelho e aparece antes de o servidor responder. Em segundo plano, o app confere se há versão nova: troca sozinho quando nada está em uso e, no meio de uma chamada, só avisa.
+- **Baixa pouco.** O servidor comprime cada arquivo uma vez e guarda na memória. O código (`app.js`) e a fonte levam a versão no endereço, então só são baixados de novo quando mudam. A fonte vem do próprio Diecord, sem depender do Google.
+- **Trabalha pouco.** Um relógio só mede a voz de todos, 12 vezes por segundo, e para quando não há ninguém falando ou a janela está escondida.
 
 ## O que funciona entre as pessoas
 
@@ -93,25 +99,27 @@ Na maioria das redes Wi-Fi a conexão direta funciona. Já operadoras de celular
 | `ALLOWED_ORIGINS` | Só se o app ficar em outro domínio (ex.: GitHub Pages). Separe por vírgula | — |
 
 ### Deixar o app no GitHub Pages e o servidor no Render (opcional)
-1. No `index.html`, procure `const DIECORD_SERVER = '';` e coloque o endereço do Render, por exemplo `'https://diecord-xxxx.onrender.com'`.
+1. No `app.js`, procure `const DIECORD_SERVER = '';` e coloque o endereço do Render, por exemplo `'https://diecord-xxxx.onrender.com'`.
 2. No Render, defina `ALLOWED_ORIGINS=https://ler0x1.github.io`.
-3. Publique o `index.html`, `manifest.webmanifest`, `sw.js` e os ícones no GitHub Pages.
+3. Publique o `index.html`, `app.js`, `inter.woff2`, `manifest.webmanifest`, `sw.js` e os ícones no GitHub Pages.
 
 ## Estrutura
 
 ```
 diecord/
 ├─ server.js          ← servidor de sinalização (salas, chat, sinais WebRTC)
-├─ package.json       ← dependência única: ws
+├─ db.js              ← histórico permanente (PostgreSQL), opcional
+├─ package.json       ← dependências: ws e pg
 ├─ render.yaml        ← deploy automático no Render
-├─ index.html        ← o app inteiro
+├─ index.html         ← as telas e o visual
+├─ app.js             ← o funcionamento do app
+├─ inter.woff2        ← a fonte (Inter, licença SIL Open Font 1.1)
 └─ manifest.webmanifest, sw.js, icon-192.png, icon-512.png  ← instalação (PWA)
 ```
 
 ## Limites conhecidos
 - A conexão em malha funciona bem até umas 6–8 pessoas. Para salas maiores seria preciso um servidor de mídia (SFU, ex.: LiveKit ou mediasoup).
-- O histórico do chat não é salvo: quem entra depois só vê as mensagens novas.
-- Sem login: qualquer pessoa com o código da sala pode entrar. Use códigos difíceis de adivinhar, como os gerados em "Nova sala".
+- O chat de dentro da chamada não é salvo: quem entra depois só vê as mensagens novas. As mensagens dos canais de texto ficam guardadas.
 
 ## Administrador e banco de dados
 
