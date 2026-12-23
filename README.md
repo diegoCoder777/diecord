@@ -1,4 +1,4 @@
-# Diecord 10: servidores, voz e vídeo
+# Diecord 10.1: servidores, voz e vídeo
 
 O Diecord agora conecta pessoas de verdade. Quem abre o mesmo link de sala se vê, se ouve e conversa no chat.
 
@@ -17,6 +17,7 @@ O Diecord agora conecta pessoas de verdade. Quem abre o mesmo link de sala se v�
 
 - **Abre na hora.** A página fica guardada no aparelho e aparece antes de o servidor responder. Em segundo plano, o app confere se há versão nova: troca sozinho quando nada está em uso e, no meio de uma chamada, só avisa.
 - **Baixa pouco.** O servidor comprime cada arquivo uma vez e guarda na memória. O código (`app.js`) e a fonte levam a versão no endereço, então só são baixados de novo quando mudam. A fonte vem do próprio Diecord, sem depender do Google.
+- **Vídeo do tamanho da sala.** Cada pessoa recebe uma cópia do seu vídeo, então a qualidade do envio diminui conforme a sala enche. Quem está com a janela escondida ou no Modo Gaming não recebe vídeo, só o som.
 - **Trabalha pouco.** Um relógio só mede a voz de todos, 12 vezes por segundo, e para quando não há ninguém falando ou a janela está escondida.
 
 ## O que funciona entre as pessoas
@@ -32,7 +33,7 @@ O Diecord agora conecta pessoas de verdade. Quem abre o mesmo link de sala se v�
 | Detecção de quem está falando | ✅ |
 | Gravação local da sala (vídeos + áudio de todos) | ✅ |
 | Reconexão automática se o servidor cair | ✅ |
-| Sala de espera com prévia de câmera e microfone | ✅ |
+| Sala de espera com prévia de câmera e microfone (na primeira vez e em convites; depois, entrada com um clique) | ✅ |
 | Entrar com código (ou colando o link) | ✅ |
 | Indicador de qualidade da conexão por pessoa | ✅ |
 | Mantém a conexão viva durante a chamada | ✅ |

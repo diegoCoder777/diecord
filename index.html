@@ -65,7 +65,7 @@
     .panel { background: linear-gradient(160deg, #121318, var(--p1) 55%); border: 1px solid var(--line); border-radius: 22px; }
     .app-shell {
       position: relative; height: 100vh; height: 100dvh; padding: var(--gap); display: grid; overflow: hidden;
-      grid-template: "side main call" minmax(0, 1fr) "side deck deck" auto / var(--side) minmax(0, 1fr) 0px; column-gap: var(--gap);
+      grid-template: "side main call" minmax(0, 1fr) / var(--side) minmax(0, 1fr) 0px; column-gap: var(--gap);
       transition: grid-template-columns 0.26s ease;
     }
     .app-shell[data-call="on"] { grid-template-columns: var(--side) minmax(0, 1fr) var(--call); }
@@ -84,17 +84,9 @@
     .nav-link span { flex: 1; white-space: nowrap; }
     .nav-link:hover { color: var(--tx); background: rgba(255, 255, 255, 0.035); }
     .nav-link.active { color: #fff; background: linear-gradient(90deg, rgba(255, 42, 60, 0.42), rgba(255, 42, 60, 0.1) 55%, transparent); box-shadow: inset 1px 0 0 rgba(255, 42, 60, 0.7); }
-    .nav-link.soon { color: #7c808a; }
-    .nav-link small { white-space: nowrap; font-size: 11px; color: #7c808a; }
     .nav-link.install svg { color: var(--red); }
     .live { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
     .count { min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: var(--red2); color: #fff; font-size: 11px; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
-    .perf { position: relative; margin-top: 12px; padding: 13px 13px 40px; border-radius: 16px; background: var(--p2); border: 1px solid var(--line); overflow: hidden; flex-shrink: 0; }
-    .perf-head { display: flex; align-items: center; gap: 9px; font-size: 13px; color: #86e5a8; }
-    .perf-head strong { font-weight: 600; }
-    .perf-head .ok { width: 20px; height: 20px; border-radius: 50%; background: var(--green); color: #06140b; display: grid; place-items: center; }
-    .perf p { font-size: 12px; color: var(--tx2); margin: 5px 0 0 29px; line-height: 1.4; }
-    .perf-wave { position: absolute; left: 0; right: 0; bottom: 4px; width: 100%; height: 34px; }
     .user-footer { display: flex; align-items: center; gap: 11px; padding: 14px 4px 2px; flex-shrink: 0; }
     .user-meta { flex: 1; min-width: 0; }
     .user-name { font-weight: 600; }
@@ -258,7 +250,7 @@
     .tile video { width: 100%; height: 100%; object-fit: cover; display: block; background: #0a0a0d; }
     .tile-initials { width: 92px; width: min(54cqw, 50cqh, 190px); aspect-ratio: 1; font-size: 30px; font-size: clamp(15px, min(19cqw, 18cqh), 68px); }
     .tile-photo { width: 92px; width: min(54cqw, 50cqh, 220px); aspect-ratio: 1; object-fit: cover; border-radius: 50%; display: block; user-select: none; }
-    .mirror { transform: scaleX(-1); } .soft-blur { filter: blur(4px); transform: scale(1.04); } .mirror.soft-blur { transform: scaleX(-1) scale(1.04); }
+    .mirror { transform: scaleX(-1); }
     .tile-badge-top { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; z-index: 4; pointer-events: none; }
     .tile-badges-left { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
     .tile-actions-right { display: flex; gap: 5px; pointer-events: auto; flex-shrink: 0; margin-left: auto; }
@@ -335,7 +327,7 @@
     .gaming-exit { display: none; }
 
     .app-shell[data-page="chamada"][data-call="on"] { grid-template: "side call call" minmax(0, 1fr) / var(--side) minmax(0, 1fr) var(--call); }
-    .app-shell[data-page="chamada"][data-call="on"] :is(.center, .deck) { display: none; }
+    .app-shell[data-page="chamada"][data-call="on"] .center { display: none; }
     [data-page="chamada"] #callCount { display: none; }
     [data-page="chamada"] .stage-wrap { padding: 0 18px; }
     [data-page="chamada"] .stage-inner { height: 100%; }
@@ -366,21 +358,6 @@
     pre.code-box { margin: 8px 0; padding: 12px; border-radius: 12px; background: var(--bg); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; color: var(--tx2); white-space: pre-wrap; word-break: break-word; }
 
     /* Atalhos embaixo */
-    .deck { grid-area: deck; margin-top: var(--gap); display: grid; grid-template-columns: 1fr 1.08fr 0.9fr; gap: var(--gap); min-width: 0; }
-    .deck-card { height: 148px; padding: 14px 18px; min-width: 0; display: flex; flex-direction: column; border-radius: 18px; position: relative; }
-    .deck-title { display: flex; align-items: center; gap: 11px; font-weight: 550; text-align: left; white-space: nowrap; } .deck-title svg { width: 22px; height: 22px; color: var(--red); }
-    button.deck-title:hover { color: var(--red-txt); }
-    .deck-card > p { color: var(--tx2); font-size: 13px; margin-top: 8px; max-width: 24ch; }
-    .deck-sounds { flex: 1; display: flex; align-items: flex-end; gap: 10px; justify-content: space-between; }
-    .deck-sound { flex: 1; max-width: 76px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12.5px; }
-    .deck-sound b { width: 100%; height: 42px; border-radius: 11px; background: var(--in); border: 1px solid var(--line); display: grid; place-items: center; color: var(--red); transition: border-color 0.14s ease; }
-    .deck-sound:hover b, .deck-sound.playing b { border-color: rgba(255, 42, 60, 0.55); } .deck-sound span { max-width: 100%; }
-    .deck-add { width: 40px; height: 40px; border-radius: 50%; background: var(--in); border: 1px solid var(--line); display: grid; place-items: center; flex-shrink: 0; margin-bottom: 25px; } .deck-add:hover { border-color: rgba(255, 42, 60, 0.55); }
-    .deck-screen { flex: 1; min-height: 0; margin-top: 9px; display: flex; align-items: center; gap: 12px; }
-    .deck-thumb { height: 100%; flex: 1; min-width: 0; border-radius: 11px; background: #08080a; border: 1px solid var(--line); overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--tx3); font-size: 12.5px; text-align: center; padding: 0 10px; }
-    .deck-thumb.on { padding: 0; } .deck-thumb video { width: 100%; height: 100%; object-fit: cover; }
-    .btn-line { min-height: 38px; padding: 0 15px; border-radius: 11px; border: 1.5px solid var(--red); font-weight: 550; display: inline-flex; align-items: center; justify-content: center; gap: 9px; white-space: nowrap; transition: background 0.14s ease; } .btn-line svg { color: var(--red); } .btn-line:hover { background: var(--red-soft); }
-    .deck-card > .btn-line { position: absolute; right: 18px; bottom: 16px; }
 
     .call-mini { display: none; }
 
@@ -389,7 +366,7 @@
     .gaming *, .gaming *::before { transition: none !important; }
     .gaming .brand-mark { filter: none; } .gaming .tile.speaking { box-shadow: none; }
     .gaming .app-shell[data-call="on"] { display: flex; justify-content: center; align-items: flex-start; }
-    .gaming [data-call="on"] :is(.sidebar, .center, .deck, .right-panel) { display: none; }
+    .gaming [data-call="on"] :is(.sidebar, .center, .right-panel) { display: none; }
     .gaming [data-call="on"] .call-panel { width: 100%; max-width: 360px; max-height: 100%; background: var(--p1); }
     .gaming [data-call="on"] .topbar { min-height: 58px; } .gaming [data-call="on"] :is(#topChatBtn, #expandCallBtn) { display: none; }
     .gaming [data-call="on"] :is(.video-grid, .thumb-strip) { display: flex; flex-direction: column; gap: 4px; } .gaming [data-call="on"] .slot-add { display: none; }
@@ -473,7 +450,7 @@
     #welcomeModal.solid .modal-card { position: relative; z-index: 1; max-width: none; max-height: none; height: 100%; margin: 0; padding: clamp(20px, calc(14vh - 71px), 80px) var(--pad) clamp(10px, calc(9vh - 41px), 56px); border: 0; border-right: 1px solid #1e1f25; border-radius: 0; background: #0d0e13; overflow-y: auto; }
     #welcomeModal.solid .modal-card > * { flex-shrink: 0; padding-left: 0; padding-right: 0; }
     .gate-brand { display: flex; align-items: center; gap: 13px; font-size: 27px; font-weight: 700; letter-spacing: -0.025em; } .gate-brand svg { width: 48px; height: 48px; filter: drop-shadow(0 0 9px rgba(255, 42, 60, 0.4)); }
-    #welcomeModal.solid .welcome-top { margin-top: auto; padding-top: var(--v); } #welcomeModal.solid .welcome-top h2 { font-size: clamp(30px, 3.75vh, 40px); font-weight: 700; letter-spacing: -0.022em; } #welcomeModal.solid .welcome-top p { font-size: clamp(16px, 1.85vh, 20px); margin-top: 7px; color: #9a9ca8; }
+    #welcomeModal.solid .welcome-top { margin-top: auto; padding-top: var(--v); } #welcomeModal.solid .welcome-top h2 { font-size: clamp(30px, 3.75vh, 40px); font-weight: 700; letter-spacing: -0.022em; } #welcomeModal.solid .welcome-top p { font-size: clamp(16px, min(1.85vh, 1.2vw), 20px); margin-top: 7px; color: #9a9ca8; }
     #welcomeModal.solid .profile-swatch { padding-top: calc(var(--v) * 1.7); } #welcomeModal.solid .pf-pic:not(.has) .tile-initials, #welcomeModal.solid .pf-photo { width: 64px; height: 64px; font-size: 24px; } #welcomeModal.solid .pf-photo { width: 84px; height: 84px; }
     #welcomeModal.solid .modal-body { padding: calc(var(--v) * 1.7) 0 0; gap: calc(var(--v) * 1.05); overflow: visible; } #welcomeModal.solid .modal-footer { padding: calc(var(--v) * 0.7) 0 0; }
     #welcomeModal.solid .field-label { font-size: 14.5px; font-weight: 450; margin-bottom: 7px; } #welcomeModal.solid .text-input { border-radius: 8px; background: #1a1a23; border-color: #2a2b34; font-size: 16px; } #welcomeModal.solid .text-input::placeholder { color: #8b8e98; } #welcomeModal.solid .text-input:focus { border-color: var(--red); } #welcomeModal.solid .text-input[aria-invalid="true"] { border-color: #ff5c69; } #welcomeModal.solid .form-error { font-size: 14px; }
@@ -516,15 +493,14 @@
     .toast.success { border-color: rgba(34, 197, 94, 0.4); } .toast.error { border-color: rgba(255, 42, 60, 0.6); } .toast.warning { border-color: rgba(245, 181, 68, 0.5); } .toast-actions { display: flex; gap: 6px; }
 
     /* Telas menores */
-    @media (max-width: 1380px) { :root { --side: 224px; --call: 340px; --gap: 12px; } .nav-link { gap: 12px; } .nav-link small { font-size: 10px; } .chan-col { width: 162px; padding: 12px 7px; } .brand-txt span { font-size: 10.5px; } .brand-mark { width: 38px; height: 38px; } .deck-card { padding: 14px 15px; } }
+    @media (max-width: 1380px) { :root { --side: 224px; --call: 340px; --gap: 12px; } .nav-link { gap: 12px; } .chan-col { width: 162px; padding: 12px 7px; } .brand-txt span { font-size: 10.5px; } .brand-mark { width: 38px; height: 38px; } }
     @media (max-width: 1180px) {
       :root { --side: 76px; --call: 320px; }
-      .sidebar:not(.mobile-open) { padding: 18px 10px 12px; align-items: center; } .brand { padding: 0; } .sidebar:not(.mobile-open) :is(.brand-txt, .nav-link > span, .nav-link > small, .perf, .user-meta, #editProfileBtn) { display: none; }
+      .sidebar:not(.mobile-open) { padding: 18px 10px 12px; align-items: center; } .brand { padding: 0; } .sidebar:not(.mobile-open) :is(.brand-txt, .nav-link > span, .user-meta, #editProfileBtn) { display: none; }
       .sidebar:not(.mobile-open) .nav-link { width: 48px; min-height: 48px; justify-content: center; padding: 0; position: relative; } .sidebar:not(.mobile-open) .nav-link .count { position: absolute; top: 4px; right: 2px; } .sidebar:not(.mobile-open) .live { position: absolute; top: 9px; right: 8px; }
-      .deck-card:nth-child(2) { display: none; } .deck { grid-template-columns: 1.2fr 1fr; }
     }
-    @media (max-height: 820px) { .perf { display: none; } .nav-link { min-height: 41px; } .deck-card { height: 128px; } .deck-sound b { height: 34px; } .video-grid { grid-auto-rows: 160px; } }
-    @media (max-height: 680px) { .deck { display: none; } .topbar, .srv-head, .panel-tabs { min-height: 60px; height: 60px; } }
+    @media (max-height: 820px) { .nav-link { min-height: 41px; } .video-grid { grid-auto-rows: 160px; } }
+    @media (max-height: 680px) { .topbar, .srv-head, .panel-tabs { min-height: 60px; height: 60px; } }
     @container main (max-width: 820px) { [data-page="chamada"] #participantCountPill { display: none; } }
     @container main (max-width: 720px) { [data-page="chamada"] .pill-code { width: 40px; height: 40px; padding: 0; justify-content: center; background: none; } [data-page="chamada"] .pill-code span { display: none; } [data-page="chamada"] .controls { gap: 12px; } }
     @container main (max-width: 560px) { [data-page="chamada"] .controls { gap: 8px; } [data-page="chamada"] .controls .key-icon { width: 44px; height: 44px; } }
@@ -534,7 +510,7 @@
       .panel { border-radius: 0; border: 0; } .fx { display: none; }
       .app-shell, .app-shell[data-call="on"], .app-shell[data-page="chamada"][data-call="on"] { display: block; padding: 0; padding-top: env(safe-area-inset-top); transition: none; }
       .center, .call-panel { height: 100%; }
-      .app-shell:not([data-page="chamada"]) .call-panel, .app-shell[data-call="off"] .call-panel, .deck { display: none; }
+      .app-shell:not([data-page="chamada"]) .call-panel, .app-shell[data-call="off"] .call-panel { display: none; }
       .sidebar { position: fixed; inset: 0 auto 0 0; width: min(300px, 86vw); transform: translateX(-102%); visibility: hidden; transition: transform 0.22s ease, visibility 0.22s; padding-top: calc(18px + env(safe-area-inset-top)); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
       .sidebar.mobile-open { transform: none; visibility: visible; }
       .call-mini:not(.hidden) { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; background: rgba(34, 197, 94, 0.09); border-bottom: 1px solid rgba(34, 197, 94, 0.22); text-align: left; flex-shrink: 0; } .call-mini .truncate { flex: 1; } .call-mini b { color: #7fe0a2; font-weight: 600; }
@@ -595,7 +571,6 @@
       <symbol id="i-server" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M7.500 7.500h.01M7.500 16.500h.01M11 7.500h5M11 16.500h5"/></g></symbol>
       <symbol id="i-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.500h2.800l1.500 4-2 1.600a12.500 12.500 0 0 0 6.600 6.600l1.600-2 4 1.500V18a2.500 2.500 0 0 1-2.700 2.500C10.500 20 4 13.500 3.500 6.200A2.500 2.500 0 0 1 6 3.500z"/></g></symbol>
       <symbol id="i-wave" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.500v3M7 7.500v9M11 4v16M15 8v8M19 10.500v3"/></g></symbol>
-      <symbol id="i-wavering" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.500"/><path d="M7 11v2M9.500 9v6M12 7v10M14.500 9.500v5M17 11v2"/></g></symbol>
       <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.200"/><path d="M19.400 13.500a7.700 7.700 0 0 0 0-3l2-1.500-2-3.400-2.300 1a7.600 7.600 0 0 0-2.600-1.500L14.100 2.600H9.900l-.4 2.500a7.600 7.600 0 0 0-2.600 1.500l-2.300-1-2 3.400 2 1.500a7.700 7.700 0 0 0 0 3l-2 1.500 2 3.400 2.300-1a7.600 7.600 0 0 0 2.600 1.500l.4 2.500h4.200l.4-2.500a7.600 7.600 0 0 0 2.600-1.500l2.300 1 2-3.400z"/></g></symbol>
       <symbol id="i-bell" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.500 2 6.500H4S6 15 6 10zM10 20a2.200 2.200 0 0 0 4 0"/></g></symbol>
       <symbol id="i-belloff" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.500 5A6 6 0 0 1 18 10c0 2 .3 3.500.8 4.500M16 16.500H4S6 15 6 10c0-.8.1-1.500.4-2.200M10 20a2.200 2.200 0 0 0 4 0M3 3l18 18"/></g></symbol>
@@ -614,7 +589,6 @@
       <symbol id="i-shrink" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.500 10H14V4.500M4.500 14H10v5.500M14 10l6.500-6.500M10 14l-6.500 6.500"/></g></symbol>
       <symbol id="i-sliders" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h8M16 17h4"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="14" cy="17" r="2"/></g></symbol>
       <symbol id="i-phones" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.500" y="13.500" width="4" height="6.500" rx="1.800"/><rect x="16.500" y="13.500" width="4" height="6.500" rx="1.800"/></g></symbol>
-      <symbol id="i-cube" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2.500 8.200 4.700v9.600L12 21.500l-8.200-4.700V7.200zM12 12l8.200-4.800M12 12 3.800 7.200M12 12v9.500"/></g></symbol>
       <symbol id="i-game" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.500 7h9a4.500 4.500 0 0 1 4.400 3.600l1 5a2.600 2.600 0 0 1-4.500 2.200L15.500 16h-7l-1.900 1.800a2.600 2.600 0 0 1-4.500-2.200l1-5A4.500 4.500 0 0 1 7.500 7zM8.500 10v3M7 11.500h3M15 10.500h.01M17 12.500h.01"/></g></symbol>
       <symbol id="i-speaker" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/></g></symbol>
       <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3"/></g></symbol>
@@ -665,7 +639,6 @@
       <nav id="nav" class="nav">
         <button type="button" class="nav-link" data-nav="inicio" title="Início"><svg><use href="#i-home"/></svg><span>Início</span><b id="navUnread" class="count hidden">0</b></button>
         <button type="button" class="nav-link admin-only hidden" data-nav="servidores" title="Servidores"><svg><use href="#i-server"/></svg><span>Servidores</span></button>
-        <button type="button" class="nav-link soon" data-nav="mensagens" title="Mensagens (em breve)"><svg><use href="#i-chat"/></svg><span>Mensagens</span><small>em breve</small></button>
         <button type="button" class="nav-link" data-nav="chamada" title="Chamadas"><svg><use href="#i-phone"/></svg><span>Chamadas</span><i id="navLive" class="live hidden" title="Você está em uma chamada"></i></button>
         <button type="button" class="nav-link" data-nav="salas" title="Salas"><svg><use href="#i-people"/></svg><span>Salas</span></button>
         <button type="button" class="nav-link" data-nav="sons" id="navSounds" title="Soundboard"><svg><use href="#i-wave"/></svg><span>Soundboard</span></button>
@@ -673,11 +646,6 @@
         <button type="button" class="nav-link" data-nav="config" title="Configurações"><svg><use href="#i-gear"/></svg><span>Configurações</span></button>
         <button type="button" class="nav-link install" id="installAppBtn" title="Instalar o Diecord no celular ou computador"><svg><use href="#i-down"/></svg><span>Instalar</span></button>
       </nav>
-      <div class="perf">
-        <div class="perf-head"><span class="ok"><svg width="13" height="13"><use href="#i-check"/></svg></span><strong>Leve e otimizado</strong></div>
-        <p>Baixo consumo de recursos para você jogar sem lag.</p>
-        <svg class="perf-wave" viewBox="0 0 230 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40C30 14 52 26 78 22s34-14 60-8 34 10 56 2 26-10 36-15" fill="none" stroke="#ff2a3c" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
-      </div>
       <div class="user-footer">
         <div class="av-wrap"><div id="sidebarAvatar" class="avatar avatar-lg">VC</div><i id="meDot" class="dot"></i></div>
         <div class="user-meta"><div id="sidebarUserName" class="user-name truncate">Você</div><div id="sidebarStatusText" class="user-status truncate">Online</div></div>
@@ -760,6 +728,7 @@
         <div class="page-scroll">
           <div class="cfg">
             <div class="cfg-row"><svg><use href="#i-game"/></svg><span>Modo Gaming<small>Durante a chamada, mostra só as pessoas, o microfone, o áudio e o botão de sair. Vídeos e efeitos ficam desligados.</small></span><button id="gamingBtn" type="button" class="toggle" aria-pressed="false" aria-label="Modo Gaming"></button></div>
+            <div class="cfg-row"><svg><use href="#i-phone"/></svg><span>Entrar direto nas salas<small>Pula a sala de espera e deixa o microfone como você usou por último. A câmera começa desligada.</small></span><button id="directBtn" type="button" class="toggle" aria-pressed="false" aria-label="Entrar direto nas salas"></button></div>
             <div class="cfg-row"><svg><use href="#i-edit"/></svg><span>Perfil<small>Nome, foto e cor</small></span><button type="button" class="btn-secondary" data-cfg="profile">Editar</button></div>
             <div class="cfg-row"><svg><use href="#i-bell"/></svg><span>Notificações<small>Som e avisos de mensagens novas</small></span><button id="cfgBell" type="button" class="btn-secondary" data-cfg="bellPopover">Ajustar</button></div>
             <div class="cfg-row"><svg><use href="#i-mic"/></svg><span>Áudio<small>Microfone, alto-falante, ruído e eco</small></span><button id="cfgAudio" type="button" class="btn-secondary" data-cfg="audioPopover">Ajustar</button></div>
@@ -907,21 +876,6 @@
       </aside>
     </section>
 
-    <section id="deck" class="deck" aria-label="Atalhos">
-      <div class="deck-card panel">
-        <button id="deckSoundsBtn" type="button" class="deck-title" title="Ver todos os sons"><svg><use href="#i-wavering"/></svg>Soundboard Personalizável</button>
-        <div id="deckSounds" class="deck-sounds"></div>
-      </div>
-      <div class="deck-card panel">
-        <div class="deck-title"><svg><use href="#i-screen"/></svg>Compartilhamento de Tela</div>
-        <div id="deckScreen" class="deck-screen"></div>
-      </div>
-      <div class="deck-card panel">
-        <div class="deck-title"><svg><use href="#i-cube"/></svg>Criação de Salas</div>
-        <p>Crie salas para jogar, estudar ou conversar.</p>
-        <button id="deckRoomBtn" type="button" class="btn-line">Criar Sala <svg width="16" height="16"><use href="#i-arrow"/></svg></button>
-      </div>
-    </section>
   </div>
 
   <div id="srvPopover" class="popover menu hidden" role="dialog" aria-label="Servidores">
@@ -1057,10 +1011,10 @@
     <div>
       <span class="field-label">Resolução</span>
       <div class="segmented"><button id="res720Btn" type="button" class="seg-btn active">720p</button><button id="res1080Btn" type="button" class="seg-btn">1080p</button></div>
+      <p class="hint" style="margin-top:8px">Com mais gente na sala, o envio diminui sozinho para não travar.</p>
     </div>
     <div class="switches">
       <div class="switch-row"><span>Espelhar meu vídeo<small>Só na sua tela</small></span><button id="toggleMirrorBtn" type="button" class="toggle on" aria-pressed="true" aria-label="Espelhar meu vídeo"></button></div>
-      <div class="switch-row"><span>Desfocar minha prévia<small>Só na sua tela; os outros veem nítido</small></span><button id="toggleBlurBtn" type="button" class="toggle" aria-pressed="false" aria-label="Desfocar minha prévia"></button></div>
     </div>
   </div>
 
@@ -1176,6 +1130,7 @@
         <div id="lobbyWho" class="lobby-who" aria-live="polite">Verificando quem está na sala…</div>
         <button id="lobbyEnterBtn" type="button" class="btn-primary lobby-enter">Entrar na sala</button>
         <button id="lobbyCancelBtn" type="button" class="btn-secondary">Escolher outra sala</button>
+        <p id="lobbyHint" class="hint">Da próxima vez você entra direto, com o microfone como deixar aqui e a câmera desligada.</p>
       </div>
     </div>
   </div>

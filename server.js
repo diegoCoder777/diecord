@@ -183,7 +183,7 @@ function cleanState(st) {
   st = st && typeof st === 'object' ? st : {};
   return {
     micOn: Boolean(st.micOn), camOn: Boolean(st.camOn), screenOn: Boolean(st.screenOn),
-    handRaised: Boolean(st.handRaised), deafened: Boolean(st.deafened)
+    handRaised: Boolean(st.handRaised), deafened: Boolean(st.deafened), noVideo: Boolean(st.noVideo)
   };
 }
 function publicInfo(c) {

@@ -73,7 +73,6 @@
           videoDeviceId: '',
           resolution: '720p',
           mirror: true,
-          blur: false,
           micLevel: 0,
           playingSoundName: ''
         },
@@ -1751,7 +1750,8 @@
           camOn: Boolean(state.local.camOn && state.streams.video),
           screenOn: Boolean(state.screen.active && state.screen.mode === 'real' && state.streams.screen),
           handRaised: state.local.handRaised,
-          deafened: state.local.deafened
+          deafened: state.local.deafened,
+          noVideo: !needsVideo()
         };
       }
 
@@ -1765,6 +1765,52 @@
       }
 
       // Chamado em todo renderAll: manda estado novo e troca faixas se mudou algo
+      /* Qualidade do envio conforme a sala. Cada pessoa recebe uma cópia do seu vídeo, então o custo cresce com a sala:
+       * [linhas, quadros por segundo, kb/s] para 1, 2, 3... pessoas recebendo. */
+      const CAM_STEPS = [[720, 30, 1500], [720, 30, 1000], [540, 25, 650], [360, 24, 400], [360, 20, 300], [270, 15, 220], [270, 15, 200]];
+      const SCREEN_STEPS = [[1080, 30, 4000], [1080, 30, 3000], [1080, 24, 2200], [900, 15, 1500], [720, 15, 1000], [720, 12, 800], [720, 12, 700]];
+      const stepFor = (list, n) => list[Math.max(0, Math.min(list.length, n) - 1)];
+      function sendPlan() {
+        const n = state.participants.filter((p) => p.pc && !p.noVideo).length, sharing = Boolean(getSendTracks().screen);
+        const cam = n < 2 && !sharing && state.local.resolution === '1080p' ? [1080, 30, 2500] : stepFor(CAM_STEPS, sharing ? n + 2 : n);   // com a tela no ar, a câmera cede espaço
+        return { n, cam, screen: stepFor(SCREEN_STEPS, n) };
+      }
+      function tuneSender(sender, track, step, on) {
+        if (!sender || !track || !sender.getParameters) return;
+        const set = track.getSettings ? track.getSettings() : {}, lines = Math.min(set.width || Infinity, set.height || Infinity);
+        const key = on ? `${track.id} ${step.join(' ')} ${lines}` : `${track.id} parado`;
+        if (sender._tune === key) return;
+        sender._tune = key;
+        sender._tuning = (sender._tuning || Promise.resolve()).then(async () => {
+          if (sender._tune !== key) return;   // já mudou de novo
+          const pr = sender.getParameters(), e = pr.encodings && pr.encodings[0];
+          if (!e) { sender._tune = ''; return; }   // ainda conectando: tenta na próxima volta
+          e.active = on;
+          if (on) { e.maxBitrate = step[2] * 1000; e.maxFramerate = step[1]; e.scaleResolutionDownBy = Number.isFinite(lines) ? Math.max(1, lines / step[0]) : 1; }
+          await sender.setParameters(pr);
+        }).catch(() => { if (sender._tune === key) sender._tune = ''; });
+      }
+      function tuneVideo() {
+        const t = getSendTracks();
+        if (!t.cam && !t.screen) return;
+        const plan = sendPlan();
+        state.participants.forEach((p) => {
+          if (!p.pc || p.pc.signalingState === 'closed') return;
+          const trs = p.pc.getTransceivers();
+          if (trs.length < 3) return;
+          if (trs[1].sender.track === t.cam) tuneSender(trs[1].sender, t.cam, plan.cam, !p.noVideo);
+          if (trs[2].sender.track === t.screen) tuneSender(trs[2].sender, t.screen, plan.screen, !p.noVideo);
+        });
+      }
+      // Com a janela escondida ou no Modo Gaming ninguém vê vídeo aqui: os outros param de mandar para este aparelho
+      let awayTimer = null;
+      function watchAway() {
+        clearTimeout(awayTimer);
+        if (!document.hidden) { state.net.away = false; netSyncMedia(); return; }
+        awayTimer = setTimeout(() => { state.net.away = document.hidden; netSyncMedia(); }, 5000);   // trocar de janela rápido não corta
+      }
+      const needsVideo = () => state.rec.state !== 'inactive' || (!state.net.away && !gamingNow());
+
       function netSyncMedia() {
         if (!state.net.joinedRoom) return;
         const st = JSON.stringify(localNetState());
@@ -1779,9 +1825,10 @@
           if (trs.length < 3) return;
           [t.audio, t.cam, t.screen].forEach((track, i) => {
             const sender = trs[i].sender;
-            if (sender && sender.track !== track) sender.replaceTrack(track || null).catch(() => {});
+            if (sender && sender.track !== track) sender.replaceTrack(track || null).then(tuneVideo).catch(() => {});
           });
         });
+        tuneVideo();
       }
 
       function applyPeerInfo(p, info) {
@@ -1794,7 +1841,7 @@
         if (info.state) {
           const s2 = info.state;
           p.micOn = Boolean(s2.micOn); p.camOn = Boolean(s2.camOn); p.screenOn = Boolean(s2.screenOn);
-          p.handRaised = Boolean(s2.handRaised); p.deafened = Boolean(s2.deafened);
+          p.handRaised = Boolean(s2.handRaised); p.deafened = Boolean(s2.deafened); p.noVideo = Boolean(s2.noVideo);
         }
       }
 
@@ -2083,6 +2130,7 @@
             if (m.code === 'no-access') { leaveCall('idle', 'Esta sala não está neste servidor', 'Ela é de outro servidor ou foi apagada.'); break; }
             if (m.code === 'room-full' || m.code === 'bad-room') {
               // Antes a pessoa ficava "dentro" de uma sala em que não entrou
+              if (m.code === 'room-full') fullRoom = state.net.room;
               leaveCall('idle', m.code === 'room-full' ? 'Sala cheia' : 'Código inválido', m.code === 'room-full' ? 'Esta sala já atingiu o limite de pessoas. Tente daqui a pouco ou crie outra.' : 'O código desta sala não é válido.');
               break;
             }
@@ -2116,7 +2164,7 @@
           if (v.srcObject !== stream) v.srcObject = stream;
           if (key === 'cam:local') {
             v.id = 'localCamVideo';
-            v.className = `${state.local.mirror ? 'mirror' : ''} ${state.local.blur ? 'soft-blur' : ''}`.trim();
+            v.className = state.local.mirror ? 'mirror' : '';
           } else if (key === 'screen:local') v.id = 'localScreenVideo';
           slot.replaceWith(v);
           v.play().catch(() => {});
@@ -2166,10 +2214,23 @@
         renderAll();
       }
 
-      // Já está em uma chamada? troca direto. Senão, passa pela sala de espera.
+      // A sala de espera aparece na primeira vez, ao abrir um convite e para quem desligou a entrada direta
+      const ENTRY_KEY = 'diecord_entrada', entry = { direct: true, seen: false, mic: false };
+      try { const e = JSON.parse(localStorage.getItem(ENTRY_KEY) || '{}'); ['direct', 'seen', 'mic'].forEach((k) => { if (typeof e[k] === 'boolean') entry[k] = e[k]; }); } catch (err) {}
+      function saveEntry(change) { Object.assign(entry, change); try { localStorage.setItem(ENTRY_KEY, JSON.stringify(entry)); } catch (err) {} }
+      let fullRoom = '';
       function enterRoom(code) {
         if (state.net.room) netJoinRoom(code);
-        else openLobby(code);
+        else if (entry.direct && entry.seen && state.profileConfirmed && fullRoom !== code) enterDirect(code);
+        else openLobby(code);   // sala cheia: a espera mostra quando liberar
+        fullRoom = '';
+      }
+      async function enterDirect(code) {
+        ensureAudioCtx();
+        netJoinRoom(code);
+        if (!entry.mic || !state.local.micMuted) return;
+        await toggleMic();
+        if (inCall() && !state.local.micMuted) showToast('Você entrou com o microfone ligado.', 'info', [], 2600);
       }
 
       /* ===== Sala de espera (lobby) ===== */
@@ -2178,9 +2239,10 @@
         state.lobbyRoom = String(code || '').toLowerCase();
         const room = getActiveRoom();
         $('lobbyTitle').textContent = room.name;
-        const named = room.name.toLowerCase().includes(state.lobbyRoom);
+        const named = state.lobbyRoom.startsWith('srv-') || room.name.toLowerCase().includes(state.lobbyRoom);
         $('lobbyRoomLine').textContent = named ? '' : `Código ${state.lobbyRoom}`;
         $('lobbyRoomLine').classList.toggle('hidden', named);
+        $('lobbyHint').classList.toggle('hidden', !entry.direct);
         $('lobbyModal').classList.remove('hidden');
         renderLobby();
         renderLobbyWho(null);
@@ -2227,6 +2289,7 @@
 
       // Para tudo e volta para a tela fora da sala
       function leaveCall(view, title, text) {
+        if (state.net.joinedRoom) saveEntry({ mic: state.local.deafened ? !state.local.priorMicMuted : !state.local.micMuted });   // lembra como você usou
         state.mediaSession += 1;
         stopRecording(); stopScreenShare(false); stopAllSoundboardNodes();
         if (state.local.deafened) { state.local.deafened = false; $('toggleDeafenBtn').classList.remove('on'); $('toggleDeafenBtn').setAttribute('aria-pressed', 'false'); }
@@ -2651,7 +2714,6 @@
         updateRecUI();
         renderMixerPopover();
         renderHub();
-        renderDeck();
         renderCine();
         netSyncMedia();
       }
@@ -2953,26 +3015,6 @@
         return j;
       }
 
-      /* Atalhos embaixo do chat */
-      let deckVideo = null;
-      function renderDeck() {
-        const own = state.fx.customSounds.slice(-3).reverse(), items = [...own, ...BUILTIN_SOUNDS.filter((s) => ['bi-aplauso', 'bi-buzina', 'bi-vitoria'].includes(s.id))].slice(0, 3);
-        const html = items.map((s) => `<button type="button" class="deck-sound" data-play-sound="${escapeHTML(s.id)}" title="Tocar ${escapeHTML(s.name)}"><b>${icon('playo', 19)}</b><span class="truncate">${escapeHTML(s.name)}</span></button>`).join('') + `<button type="button" class="deck-add" id="deckAddSound" title="Novo som" aria-label="Novo som">${icon('plus', 18)}</button>`;
-        if ($('deckSounds')._html !== html) { $('deckSounds')._html = html; $('deckSounds').innerHTML = html; }
-
-        const remote = state.participants.find((p) => p.screenOn && p.screenStream), visible = state.page !== 'chamada' && !gamingNow() && !isSmall();
-        const key = remote && visible ? remote.id : state.screen.active ? 'me' : inCall() ? 'idle' : 'out';
-        const box = $('deckScreen');
-        if (box._key === key && (!remote || !deckVideo || deckVideo.srcObject === remote.screenStream)) return;
-        box._key = key; deckVideo = null;
-        if (remote && visible) {
-          box.innerHTML = `<div class="deck-thumb on"></div><button type="button" class="icon-btn" data-deck="expand" title="Assistir ${escapeHTML(remote.displayName)}" aria-label="Assistir a tela de ${escapeHTML(remote.displayName)}">${icon('expand', 20)}</button>`;
-          deckVideo = document.createElement('video'); deckVideo.muted = true; deckVideo.autoplay = true; deckVideo.playsInline = true; deckVideo.srcObject = remote.screenStream;
-          box.firstChild.appendChild(deckVideo); deckVideo.play().catch(() => {});
-        } else if (key === 'me') box.innerHTML = '<div class="deck-thumb">Você está compartilhando a tela</div><button type="button" class="btn-line" data-deck="stop">Parar</button>';
-        else box.innerHTML = `<div class="deck-thumb">${key === 'idle' ? 'Ninguém está compartilhando' : 'Entre em uma sala para compartilhar'}</div><button type="button" class="btn-line" data-deck="share">${key === 'idle' ? 'Compartilhar' : 'Ver salas'}</button>`;
-      }
-
       function shareFromAnywhere() {
         if (!inCall()) { setPage('salas'); showToast('Entre em uma sala para compartilhar a tela.', 'info'); return; }
         if (!canShareScreen()) { showToast('Este aparelho não permite compartilhar a tela pelo navegador.', 'warning'); return; }
@@ -3088,7 +3130,7 @@
             : `<div class="video-grid" data-n="${tiles.length}">${tiles.join('')}</div>`;
         }
         // Nada mudou? Não mexe: preserva vídeo, foco e botões sob o mouse
-        const key = html.replace(/class="tile speaking /g, 'class="tile  ') + (state.local.mirror ? 'm' : '') + (state.local.blur ? 'b' : '');
+        const key = html.replace(/class="tile speaking /g, 'class="tile  ') + (state.local.mirror ? 'm' : '');
         if (box._key !== key) {
           box._key = key;
           box.innerHTML = html;
@@ -3226,6 +3268,7 @@
             mimeType: state.rec.mimeType,
             activeObjectUrls: state.rec.saved.length
           },
+          sending: (() => { const x = sendPlan(); return { receivers: x.n, cam: x.cam.join(' '), screen: x.screen.join(' ') }; })(),
           network: {
             status: state.net.status,
             myId: state.net.myId,
@@ -3498,6 +3541,7 @@
         $('lobbyEnterBtn').addEventListener('click', () => {
           const code = state.lobbyRoom;
           closeLobby();
+          saveEntry({ seen: true, mic: !state.local.micMuted && !state.local.deafened });
           ensureAudioCtx();
           if (code) netJoinRoom(code);
         });
@@ -3603,7 +3647,6 @@
           const nav = e.target.closest('[data-nav]');
           if (nav) {
             const to = nav.dataset.nav;
-            if (to === 'mensagens') { showToast('Mensagens diretas chegam em uma próxima versão.', 'info'); return; }
             if (to === 'sons') { e.stopPropagation(); closeMobileSidebar(); togglePopover('soundboardPopover', isSmall() ? 'menuBtn' : 'navSounds'); return; }
             if (to === 'tela') { closeMobileSidebar(); shareFromAnywhere(); return; }
             setPage(to); return;
@@ -3612,6 +3655,8 @@
         }, true);
         $('expandCallBtn').addEventListener('click', () => setPage(state.page === 'chamada' ? 'inicio' : 'chamada'));
         $('callMini').addEventListener('click', () => setPage('chamada'));
+        const paintEntry = () => { $('directBtn').classList.toggle('on', entry.direct); $('directBtn').setAttribute('aria-pressed', String(entry.direct)); };
+        $('directBtn').addEventListener('click', () => { saveEntry({ direct: !entry.direct }); paintEntry(); }); paintEntry();
         $('gamingBtn').addEventListener('click', () => setGaming(!state.gaming));
         $('gamingExitBtn').addEventListener('click', () => setGaming(false));
 
@@ -3730,18 +3775,6 @@
           else togglePopover(c, b.id, c === 'recPopover' ? updateRecUI : c === 'bellPopover' ? null : () => { enumerateMediaDevices(); if (c === 'videoPopover') refreshMiniPreview(); });
         });
 
-        /* Atalhos embaixo */
-        $('deckSounds').addEventListener('click', (e) => {
-          if (e.target.closest('#deckAddSound')) { openSoundModal(null); return; }
-          const b = e.target.closest('[data-play-sound]'), s = b && getAllSounds().find((x) => x.id === b.dataset.playSound);
-          if (s) playSoundItem(s);
-        });
-        $('deckSoundsBtn').addEventListener('click', (e) => { e.stopPropagation(); togglePopover('soundboardPopover', 'deckSoundsBtn'); });
-        $('deckRoomBtn').addEventListener('click', () => $('newRoomBtn').click());
-        $('deckScreen').addEventListener('click', (e) => {
-          const b = e.target.closest('[data-deck]'); if (!b) return;
-          if (b.dataset.deck === 'expand') setPage('chamada'); else if (b.dataset.deck === 'stop') stopScreenShare(true); else shareFromAnywhere();
-        });
         // Foto que o servidor já não tem: mostra as iniciais que estão atrás dela
         document.addEventListener('error', (e) => { if (e.target.matches && e.target.matches('.avatar img, .file-img, .cq img')) e.target.remove(); }, true);
         // Imagem que termina de carregar empurra a conversa: continua no fim se você estava no fim
@@ -3751,7 +3784,7 @@
           if (box && box.scrollHeight - box.scrollTop - box.clientHeight < e.target.offsetHeight + 120) box.scrollTop = box.scrollHeight;
         }, true);
         document.addEventListener('visibilitychange', () => { if (!document.hidden && state.page === 'inicio') { hub.cur.unread[hub.ch] = 0; renderHub(); } });
-        window.addEventListener('resize', () => { closePopovers(); renderDeck(); const f = $('feed'); f.scrollTop = f.scrollHeight; });
+        window.addEventListener('resize', () => { closePopovers(); const f = $('feed'); f.scrollTop = f.scrollHeight; });
 
         /* Dock */
         $('micToggleBtn').addEventListener('click', toggleMic);
@@ -3776,7 +3809,7 @@
         });
         document.addEventListener('pointerdown', (e) => { state.dragging = Boolean(e.target.closest && e.target.closest('input[type=range]')); });
         document.addEventListener('pointerup', () => { if (state.dragging) { state.dragging = false; renderPeople(); } });
-        $('rejoinBtn').addEventListener('click', () => { state.activeView = 'call'; renderAll(); openLobby(getActiveRoom().code); });
+        $('rejoinBtn').addEventListener('click', () => { state.activeView = 'call'; renderAll(); enterRoom(getActiveRoom().code); });
 
         /* Audio Popover */
         $('volumeSlider').addEventListener('input', (e) => { state.local.audioVolume = Number(e.target.value); $('volumeValue').textContent = `${state.local.audioVolume}%`; syncAllAudioGains(); renderTech(); });
@@ -3813,7 +3846,6 @@
         $('res720Btn').addEventListener('click', () => { state.local.resolution = '720p'; $('res720Btn').classList.add('active'); $('res1080Btn').classList.remove('active'); applyResolution(); });
         $('res1080Btn').addEventListener('click', () => { state.local.resolution = '1080p'; $('res1080Btn').classList.add('active'); $('res720Btn').classList.remove('active'); applyResolution(); });
         $('toggleMirrorBtn').addEventListener('click', () => { state.local.mirror = !state.local.mirror; $('toggleMirrorBtn').classList.toggle('on', state.local.mirror); renderStage(); });
-        $('toggleBlurBtn').addEventListener('click', () => { state.local.blur = !state.local.blur; $('toggleBlurBtn').classList.toggle('on', state.local.blur); renderStage(); });
 
         /* Stage Delegation */
         $('stageInner').addEventListener('click', (e) => {
@@ -4226,6 +4258,7 @@
         // Fechar a página durante uma gravação perderia o arquivo
         window.addEventListener('beforeunload', (e) => { if (state.rec.state !== 'inactive') { e.preventDefault(); e.returnValue = ''; } });
         window.addEventListener('online', () => { if (!state.net.ws) { state.net.retry = 0; if (access.now) netConnect(); } });
+        document.addEventListener('visibilitychange', watchAway);
         document.addEventListener('visibilitychange', () => {
           if (document.hidden) return;
           if (state.net.room) requestWakeLock();
@@ -4320,7 +4353,7 @@
         // Mantém o servidor acordado e a conexão viva (Render desliga após 15 min sem tráfego)
         setInterval(() => netSend({ type: 'ping' }), 4 * 60 * 1000);
         // Qualidade das conexões
-        setInterval(() => { if (state.participants.length) updateConnectionQuality(); }, 2000);
+        setInterval(() => { if (state.participants.length) { updateConnectionQuality(); netSyncMedia(); } }, 2000);
       }
 
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
